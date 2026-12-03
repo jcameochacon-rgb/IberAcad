@@ -409,10 +409,20 @@ Functions: { "administrar_cuenta": { Args: {"p_id": string | null;
 "cambiar_publicacion_asistencia": { Args: {"p_jornada": string | null;
 "p_version": string | null;
 "p_publicar": boolean | null;}; Returns: string; };
+
 "consultar_asistencia_curso": { Args: {"p_curso": string | null;
 "p_fecha": string | null;}; Returns: Json; };
+
+"consultar_clases_asistencia": {
+  Args: {
+    "p_curso": string | null;
+    "p_fecha": string | null;
+  };
+  Returns: Json;
+};
+
 "consultar_comunicado": { Args: {"p_id": string | null;}; Returns: Json; };
-"consultar_comunicados": { Args: {"p_pagina": number | null;}; Returns: Json; };
+
 "consultar_horario_curso": { Args: {"p_curso": string | null;}; Returns: Json; };
 "consultar_informe": { Args: {"p_tipo": string | null;
 "p_curso": string | null;

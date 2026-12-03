@@ -116,6 +116,7 @@ export async function createTestDatabase(ids) {
       "p_accion",
     ],
     consultar_asistencia_curso: ["p_curso", "p_fecha"],
+    consultar_clases_asistencia: ["p_curso", "p_fecha"],
     guardar_asistencia_curso: [
       "p_curso",
       "p_fecha",

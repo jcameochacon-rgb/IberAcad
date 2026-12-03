@@ -35,6 +35,7 @@ export type AttendanceRow = {
   observacion: string;
   asistencia_version: string | null;
 };
+
 export type AttendanceSheet = {
   curso: {
     id: string;
@@ -50,8 +51,11 @@ export type AttendanceSheet = {
     observacion: string | null;
   } | null;
   filas: AttendanceRow[];
+  clases?: AttendanceClass[];
+  clasesError?: string | null;
   bloqueo: string | null;
 };
+
 export type AttendanceState = { error?: string };
 const validVersion = (value: unknown) =>
   typeof value === "string" &&
@@ -126,3 +130,12 @@ export function parseAttendanceForm(form: FormData) {
   });
   return { curso, fecha, jornada, version, intent, observacion, filas };
 }
+
+export type AttendanceClass = {
+  id: string;
+  materia: string;
+  dia_semana: number;
+  periodo: number;
+  hora_inicio: string | null;
+  hora_fin: string | null;
+};
