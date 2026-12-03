@@ -29,7 +29,7 @@ import {
   sectionsForRole,
   sectionTitles,
   titles,
-  allowedActions,
+  navigationActions,
   actionLabel,
   workspaceHref,
   moduleAt,
@@ -136,7 +136,7 @@ function WorkspaceContent({
     </div>
   ) : (
     <div className="nav-actions">
-      {allowedActions(model.role, module).map((a) => (
+      {navigationActions(model.role, module).map((a) => (
         <Link
           key={a}
           href={workspaceHref(model.role, module, a, model.demo)}

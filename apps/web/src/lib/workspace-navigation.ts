@@ -107,8 +107,6 @@ export function allowedActions(role: Role, module: WorkspaceModule): Action[] {
   const admin = role === "DIRECTOR" || role === "SECRETARIA";
   if (admin) {
     if (module === "personal" && role !== "DIRECTOR") return [];
-    if (["cursos", "asignaciones"].includes(module))
-      return ["registrar", "consultar", "editar"];
     return module === "informes"
       ? ["generar", "consultar", "editar", "eliminar"]
       : ["registrar", "consultar", "editar", "eliminar"];
@@ -131,6 +129,15 @@ export function allowedActions(role: Role, module: WorkspaceModule): Action[] {
     (role === "PADRE" && module === "estudiantes")
     ? ["consultar"]
     : [];
+}
+export function navigationActions(
+  role: Role,
+  module: WorkspaceModule,
+): Action[] {
+  return allowedActions(role, module).filter(
+    (action) =>
+      !(["cursos", "asignaciones"].includes(module) && action === "eliminar"),
+  );
 }
 export function actionLabel(module: WorkspaceModule, action: Action) {
   if (module === "usuarios")

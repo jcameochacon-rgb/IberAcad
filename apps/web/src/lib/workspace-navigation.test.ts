@@ -5,6 +5,7 @@ import {
   sectionsForRole,
   sectionTitles,
   allowedActions,
+  navigationActions,
   operationTitle,
   workspaceHref,
   moduleAt,
@@ -124,21 +125,27 @@ describe("navegación por rol", () => {
               ? []
               : ["asistencia", "calificaciones"].includes(m)
                 ? ["registrar", "consultar", "editar"]
-                : ["cursos", "asignaciones"].includes(m)
-                  ? ["registrar", "consultar", "editar"]
                 : m === "informes"
                   ? ["generar", "consultar", "editar", "eliminar"]
                   : ["registrar", "consultar", "editar", "eliminar"],
         );
   });
-  it("omite Eliminar solo de Gestión de Cursos y Asignación de materias", () => {
+  it("oculta Eliminar en esos submenús sin cambiar las acciones permitidas", () => {
     for (const role of ["DIRECTOR", "SECRETARIA"] as const)
       for (const module of ["cursos", "asignaciones"] as const)
-        expect(allowedActions(role, module)).toEqual([
-          "registrar",
-          "consultar",
-          "editar",
-        ]);
+        {
+          expect(allowedActions(role, module)).toEqual([
+            "registrar",
+            "consultar",
+            "editar",
+            "eliminar",
+          ]);
+          expect(navigationActions(role, module)).toEqual([
+            "registrar",
+            "consultar",
+            "editar",
+          ]);
+        }
   });
   it("limita docentes a sus operaciones autorizadas", () => {
     expect(allowedActions("DOCENTE", "usuarios")).toEqual([]);
@@ -180,7 +187,7 @@ describe("navegación por rol", () => {
       expect(new Set(links).size).toBe(
         m === "asignaturas"
           ? 1
-          : ["asistencia", "calificaciones", "cursos", "asignaciones"].includes(m)
+          : ["asistencia", "calificaciones"].includes(m)
             ? 3
             : 4,
       );
@@ -256,7 +263,7 @@ describe("títulos de las operaciones", () => {
           operationTitle(module, action),
         ),
     );
-    expect(headings).toHaveLength(49);
+    expect(headings).toHaveLength(51);
     expect(new Set(headings).size).toBe(headings.length);
     expect(
       headings.every((heading) =>
