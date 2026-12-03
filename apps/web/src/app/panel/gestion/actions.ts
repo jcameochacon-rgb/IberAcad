@@ -271,3 +271,86 @@ export async function findOptions(kind: OptionKind, query: string) {
     })),
   };
 }
+
+
+export async function changeStudentStatus(
+  _: string,
+  form: FormData,
+): Promise<string> {
+  const { supabase, profile } = await requireProfile();
+
+  if (!canManage(profile.rol)) {
+    return "No tienes permiso para realizar esta operación.";
+  }
+
+  const id = String(form.get("id") ?? "");
+  const activeValue = String(form.get("activo") ?? "");
+
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+  ) {
+    return "Selecciona un estudiante válido.";
+  }
+
+  if (activeValue !== "true" && activeValue !== "false") {
+    return "El estado solicitado no es válido.";
+  }
+
+  const active = activeValue === "true";
+
+  try {
+    const { data: student, error } = await supabase
+      .from("estudiantes")
+      .select("id,activo,updated_at,rude,genero,fecha_nacimiento,personas(*)")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (error) {
+      return errorMessage(error, "estudiantes");
+    }
+
+    if (!student?.personas) {
+      return "No se encontró la ficha del estudiante.";
+    }
+
+    if (student.activo === active) {
+      return `El estudiante ya está ${active ? "activo" : "inactivo"}.`;
+    }
+
+    const person = student.personas;
+
+    const { error: saveError } = await supabase.rpc(
+      "guardar_ficha_academica",
+      {
+        p_tipo: "estudiantes",
+        p_id: id,
+        p_version: student.updated_at,
+        p_persona_version: person.updated_at,
+        p_persona: {
+          nombres: person.nombres,
+          apellido_paterno: person.apellido_paterno,
+          apellido_materno: person.apellido_materno,
+          ci: person.ci,
+          telefono: person.telefono,
+          direccion: person.direccion,
+        },
+        p_ficha: {
+          rude: student.rude,
+          genero: student.genero,
+          fecha_nacimiento: student.fecha_nacimiento,
+          activo: active,
+        },
+      },
+    );
+
+    if (saveError) {
+      return errorMessage(saveError, "estudiantes");
+    }
+
+    revalidatePath("/panel", "layout");
+
+    return `Estudiante ${active ? "activado" : "desactivado"} correctamente.`;
+  } catch {
+    return "No se pudo cambiar el estado. Comprueba la conexión e inténtalo de nuevo.";
+  }
+}

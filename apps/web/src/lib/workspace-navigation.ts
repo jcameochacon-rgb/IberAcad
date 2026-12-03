@@ -94,6 +94,9 @@ export function actionLabel(module: WorkspaceModule, action: Action) {
     eliminar: "Eliminar",
     generar: "Generar",
   }[action];
+  if (module === "estudiantes" && action === "eliminar") {
+    return "Activo/Inactivo";
+  }
   if (module === "informes")
     return {
       generar: "Generar informe/reporte",

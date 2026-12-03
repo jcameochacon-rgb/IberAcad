@@ -4,6 +4,7 @@ import { CrudHeading } from "@/components/crud-heading";
 import { readAction } from "@/lib/workspace-navigation";
 import { OperationForm } from "@/components/operation-form";
 import { deleteRecord } from "@/app/panel/delete-actions";
+import { changeStudentStatus } from "@/app/panel/gestion/actions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -507,9 +508,11 @@ export default async function ManagementPage({
                             className="inline-flex items-center gap-2 text-xs font-medium text-primary"
                           >
                             <Pencil size={14} />
-                            {mode === "eliminar"
-                              ? "Seleccionar para eliminar"
-                              : "Editar"}
+                            {seccion === "estudiantes" && mode === "eliminar"
+                              ? "Seleccionar para cambiar estado"
+                              : mode === "eliminar"
+                                ? "Seleccionar para eliminar"
+                                : "Editar"}
                           </Link>
                         }
                       </td>
@@ -699,30 +702,71 @@ export default async function ManagementPage({
         mode === "editar" &&
         defaults.activo === "on" && <TeacherAssignmentPanel teacherId={id} />}
       {id && mode === "eliminar" && (
-        <OperationForm action={deleteRecord} label="Eliminar registro" danger>
-          <h2 className="text-lg font-semibold">
-            {[
-              defaults.nombres,
-              defaults.apellido_paterno,
-              defaults.apellido_materno,
-            ]
-              .filter(Boolean)
-              .join(" ") || managementLabels[seccion]}
-          </h2>
-          <p>
-            Revisa el registro seleccionado antes de confirmar. Si tiene datos
-            relacionados, la eliminación será rechazada para conservar el
-            historial.
-          </p>
-          <input
-            type="hidden"
-            name="table"
-            value={
-              seccion === "asignaciones" ? "asignaciones_docente" : seccion
+        seccion === "estudiantes" ? (
+          <OperationForm
+            action={changeStudentStatus}
+            label={
+              defaults.activo === "on"
+                ? "Desactivar estudiante"
+                : "Activar estudiante"
             }
-          />
-          <input type="hidden" name="id" value={id} />
-        </OperationForm>
+          >
+            <h2 className="text-lg font-semibold">
+              {[
+                defaults.nombres,
+                defaults.apellido_paterno,
+                defaults.apellido_materno,
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            </h2>
+
+            <p>
+              {defaults.activo === "on"
+                ? "El estudiante pasará a estado inactivo. Su ficha y su historial académico se conservarán."
+                : "El estudiante volverá a estar activo y podrá continuar con su gestión académica."}
+            </p>
+
+            <input type="hidden" name="id" value={id} />
+
+            <input
+              type="hidden"
+              name="activo"
+              value={defaults.activo === "on" ? "false" : "true"}
+            />
+          </OperationForm>
+        ) : (
+          <OperationForm
+            action={deleteRecord}
+            label="Eliminar registro"
+            danger
+          >
+            <h2 className="text-lg font-semibold">
+              {[
+                defaults.nombres,
+                defaults.apellido_paterno,
+                defaults.apellido_materno,
+              ]
+                .filter(Boolean)
+                .join(" ") || managementLabels[seccion]}
+            </h2>
+
+            <p>
+              Revisa el registro seleccionado antes de confirmar. Si tiene datos
+              relacionados, la eliminación será rechazada para conservar el
+              historial.
+            </p>
+
+            <input
+              type="hidden"
+              name="table"
+              value={
+                seccion === "asignaciones" ? "asignaciones_docente" : seccion
+              }
+            />
+            <input type="hidden" name="id" value={id} />
+          </OperationForm>
+        )
       )}
     </PanelShell>
   );

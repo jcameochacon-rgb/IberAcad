@@ -21,7 +21,9 @@ export function CrudHeading({
           : action === "editar"
             ? "Busca y selecciona el registro que necesitas actualizar."
             : action === "eliminar"
-              ? "Selecciona un registro y revisa sus datos antes de confirmar la eliminación."
+              ? module === "estudiantes"
+                ? "Selecciona un estudiante y revisa su estado antes de confirmar el cambio."
+                : "Selecciona un registro y revisa sus datos antes de confirmar la eliminación."
               : action === "generar"
                 ? "Selecciona los parámetros para generar un informe de tu ámbito."
                 : "Consulta los datos disponibles para tu cuenta."}
