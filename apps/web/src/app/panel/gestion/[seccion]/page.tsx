@@ -468,7 +468,21 @@ export default async function ManagementPage({
             </span>
           </form>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+          <div
+            className={
+              seccion === "estudiantes" && mode === "editar"
+                ? "w-full overflow-hidden"
+                : "overflow-x-auto"
+            }
+          >
+          </div>
+            <table
+              className={
+                seccion === "estudiantes" && mode === "editar"
+                  ? "w-full table-fixed text-left text-xs"
+                  : "w-full text-left text-sm"
+              }
+            >
               <caption className="sr-only">{listing.title}</caption>
               <thead className="bg-muted text-xs text-muted-foreground">
                 <tr>
@@ -476,7 +490,11 @@ export default async function ManagementPage({
                     <th
                       key={c.key}
                       scope="col"
-                      className="whitespace-nowrap px-5 py-3 font-medium"
+                      className={
+                        seccion === "estudiantes" && mode === "editar"
+                          ? "whitespace-normal break-words px-2 py-3 text-[11px] leading-tight font-medium"
+                          : "whitespace-nowrap px-5 py-3 font-medium"
+                      }
                     >
                       {c.label}
                     </th>
@@ -494,18 +512,44 @@ export default async function ManagementPage({
                     {listing.columns.map((c) => (
                       <td
                         key={c.key}
-                        className="whitespace-nowrap px-5 py-4 text-xs"
+                        className={
+                          seccion === "estudiantes" && mode === "editar"
+                            ? "whitespace-normal break-words px-2 py-3 text-[11px] leading-tight"
+                            : "whitespace-nowrap px-5 py-4 text-xs"
+                        }
                       >
-                        {row.cells[c.key] || "—"}
+                        {seccion === "estudiantes" && c.key === "status" ? (
+                          <span
+                            className={
+                              row.cells[c.key] === "Activo"
+                                ? "inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700"
+                                : "inline-flex rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700"
+                            }
+                          >
+                            {row.cells[c.key] || "—"}
+                          </span>
+                        ) : (
+                          row.cells[c.key] || "—"
+                        )}
                       </td>
                     ))}
                     {mode !== "consultar" && (
-                      <td className="px-5 py-4">
+                      <td
+                        className={
+                          seccion === "estudiantes" && mode === "editar"
+                            ? "px-1 py-3 text-center"
+                            : "px-5 py-4"
+                        }
+                      >
                         {
                           <Link
                             aria-label={`Seleccionar ${String(Object.values(row.cells)[0])}`}
                             href={`${base}?accion=${mode}&id=${row.id}`}
-                            className="inline-flex items-center gap-2 text-xs font-medium text-primary"
+                            className={
+                              seccion === "estudiantes" && mode === "editar"
+                                ? "inline-flex items-center justify-center gap-1 whitespace-nowrap text-[11px] font-medium text-primary"
+                                : "inline-flex items-center gap-2 text-xs font-medium text-primary"
+                            }
                           >
                             <Pencil size={14} />
                             {seccion === "estudiantes" && mode === "eliminar"
