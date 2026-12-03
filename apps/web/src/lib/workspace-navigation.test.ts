@@ -114,7 +114,7 @@ describe("navegación por rol", () => {
       ).toEqual(["calificaciones", "informes"]);
     }
   });
-  it("concede CRUD académico a administración y secretaría", () => {
+  it("mantiene las acciones por módulo para administración y secretaría", () => {
     for (const m of Object.keys(titles) as WorkspaceModule[])
       for (const r of ["DIRECTOR", "SECRETARIA"] as const)
         expect(allowedActions(r, m)).toEqual(
@@ -124,10 +124,21 @@ describe("navegación por rol", () => {
               ? []
               : ["asistencia", "calificaciones"].includes(m)
                 ? ["registrar", "consultar", "editar"]
+                : ["cursos", "asignaciones"].includes(m)
+                  ? ["registrar", "consultar", "editar"]
                 : m === "informes"
                   ? ["generar", "consultar", "editar", "eliminar"]
                   : ["registrar", "consultar", "editar", "eliminar"],
         );
+  });
+  it("omite Eliminar solo de Gestión de Cursos y Asignación de materias", () => {
+    for (const role of ["DIRECTOR", "SECRETARIA"] as const)
+      for (const module of ["cursos", "asignaciones"] as const)
+        expect(allowedActions(role, module)).toEqual([
+          "registrar",
+          "consultar",
+          "editar",
+        ]);
   });
   it("limita docentes a sus operaciones autorizadas", () => {
     expect(allowedActions("DOCENTE", "usuarios")).toEqual([]);
@@ -169,7 +180,7 @@ describe("navegación por rol", () => {
       expect(new Set(links).size).toBe(
         m === "asignaturas"
           ? 1
-          : ["asistencia", "calificaciones"].includes(m)
+          : ["asistencia", "calificaciones", "cursos", "asignaciones"].includes(m)
             ? 3
             : 4,
       );
@@ -245,13 +256,13 @@ describe("títulos de las operaciones", () => {
           operationTitle(module, action),
         ),
     );
-    expect(headings).toHaveLength(51);
+    expect(headings).toHaveLength(49);
     expect(new Set(headings).size).toBe(headings.length);
     expect(
       headings.every((heading) =>
         /^(Registrar|Consultar|Editar|Eliminar|Generar|Matricular|Crear|Buscar|Desactivar|Desvincular) /.test(
           heading,
-        ),
+        ) || heading === "Activo/Inactivo",
       ),
     ).toBe(true);
   });

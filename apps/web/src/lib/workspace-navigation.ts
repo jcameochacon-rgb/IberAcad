@@ -107,6 +107,8 @@ export function allowedActions(role: Role, module: WorkspaceModule): Action[] {
   const admin = role === "DIRECTOR" || role === "SECRETARIA";
   if (admin) {
     if (module === "personal" && role !== "DIRECTOR") return [];
+    if (["cursos", "asignaciones"].includes(module))
+      return ["registrar", "consultar", "editar"];
     return module === "informes"
       ? ["generar", "consultar", "editar", "eliminar"]
       : ["registrar", "consultar", "editar", "eliminar"];
