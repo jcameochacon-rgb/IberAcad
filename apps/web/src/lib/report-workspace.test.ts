@@ -25,7 +25,14 @@ describe("Informes institucionales",()=>{
     expect(filterOrder("estudiante","DOCENTE")).toEqual(["course"]);
   });
   it("filtra asignaciones por identidad docente y falla cerrado sin ficha",()=>{
-    const context={years:[],terms:[],assignments:[{id:"a",teacher:"own"},{id:"b",teacher:"other"}]} as GradeContext;
+    const context: GradeContext = {
+      years: [],
+      terms: [],
+      assignments: [
+        { id: "a", teacher: "own", course: "c1", year: "2026", level: 1, parallel: "A", subject: "Matemática", teacherName: "Docente propio", teacherActive: true, active: true, editable: true },
+        { id: "b", teacher: "other", course: "c2", year: "2026", level: 2, parallel: "B", subject: "Lenguaje", teacherName: "Otro docente", teacherActive: true, active: true, editable: true },
+      ],
+    };
     expect(scopeReportContext(context,"DOCENTE","own").assignments.map(a=>a.id)).toEqual(["a"]);
     expect(scopeReportContext(context,"DOCENTE").assignments).toEqual([]);
     expect(scopeReportContext(context,"DIRECTOR")).toBe(context);
