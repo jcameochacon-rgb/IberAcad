@@ -1,3 +1,4 @@
+import type { PaperSize } from "exceljs";
 import type { GradePlan, PlanCell } from "./grade-report-layout";
 const mime = {xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",pdf:"application/pdf"};
 export async function exportGradePlan(plan: GradePlan, format: "xlsx"|"docx"|"pdf"): Promise<Blob> {
@@ -15,7 +16,9 @@ export async function exportGradePlan(plan: GradePlan, format: "xlsx"|"docx"|"pd
       for(const c of cells){if(c.covered){col+=c.span;continue;}if(c.span>1 || (c.rowSpan || 1)>1)ws.mergeCells(i+1+offset,col,i+offset+(c.rowSpan||1),col+c.span-1);const v=r.getCell(col);v.value=c.text;v.font={name:"Arial Narrow",size:i===0?14:i===1?11:8,bold:c.bold,color:{argb:c.red?"FFFF0000":"FF000000"}};v.alignment={horizontal:c.left?"left":"center",vertical:"middle",wrapText:true,textRotation:c.vertical?90:0};v.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF"+c.color}};for(let j=0;j<c.span;j++)r.getCell(col+j).border={top:border,bottom:border,left:border,right:border};col+=c.span;}
     });
     if(branding){const row=offset+headers.length+rows.length+3;const n=widths.length;const start=Math.max(1,Math.floor(n*.35)),end=Math.max(start,Math.ceil(n*.65));if(start<end)ws.mergeCells(row,start,row,end);const sign=ws.getCell(row,start);sign.value="RESPONSABLE";sign.alignment={horizontal:"center"};sign.border={top:border};sign.font={bold:true,size:10};}
-    ws.views=[{state:"frozen",xSplit:2,ySplit:headers.length+offset}];ws.pageSetup={orientation:"landscape",paperSize:compact?8:undefined,fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:`1:${headers.length+offset}`,margins:{left:.2,right:.2,top:.25,bottom:.25,header:.1,footer:.1}};
+    // ExcelJS 4.4.0 documents A3 as 8, but omits it from the PaperSize enum.
+    const paperSize = compact ? (8 as PaperSize) : undefined;
+    ws.views=[{state:"frozen",xSplit:2,ySplit:headers.length+offset}];ws.pageSetup={orientation:"landscape",paperSize,fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:`1:${headers.length+offset}`,margins:{left:.2,right:.2,top:.25,bottom:.25,header:.1,footer:.1}};
     return new Blob([(await wb.xlsx.writeBuffer()) as ArrayBuffer],{type:mime.xlsx});
   }
   if (format === "docx") {
