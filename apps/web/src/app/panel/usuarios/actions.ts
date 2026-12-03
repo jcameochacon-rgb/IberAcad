@@ -562,3 +562,12 @@ export async function accountAction(_: string, form: FormData) {
     ? "Acceso institucional eliminado. La identidad de autenticación se conserva para auditoría."
     : "Cuenta guardada. Las cuentas nuevas reciben un correo de invitación.";
 }
+
+export async function studentAccountAction(
+  state: string,
+  form: FormData
+) {
+  form.set("rol", "ESTUDIANTE");
+
+  return accountAction(state, form);
+}

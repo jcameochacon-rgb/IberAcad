@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useActionState, useState } from "react";
@@ -8,17 +9,23 @@ export function AccountCreateForm({
   action,
   roles,
   defaultRole,
+  fixedRole,
   maxDate,
   invitationAvailable,
 }: {
   action: (state: string, form: FormData) => Promise<string>;
   roles: Role[];
   defaultRole: Role;
+  fixedRole?: Role;
   maxDate: string;
   invitationAvailable: boolean;
 }) {
   const [message, submit, pending] = useActionState(action, "");
-  const [role, setRole] = useState(defaultRole);
+  const [selectedRole, setSelectedRole] = useState(defaultRole);
+
+  // Si existe un rol fijo, se utiliza automáticamente.
+  const role = fixedRole ?? selectedRole;
+
   const [recordOnly, setRecordOnly] = useState(!invitationAvailable);
   const academicRole = ["ESTUDIANTE", "DOCENTE", "PADRE"].includes(role);
   const withoutAccount = academicRole && recordOnly;
@@ -26,27 +33,43 @@ export function AccountCreateForm({
   return (
     <form action={submit} className="operation-form">
       <input type="hidden" name="persona_nueva" value="on" />
+
       <fieldset
         disabled={pending}
         className="grid min-w-0 gap-5 sm:grid-cols-2"
       >
-        <label>
-          Rol
-          <select
-            required
-            name="rol"
-            value={role}
-            onChange={(event) => {
-              if (isRole(event.target.value)) setRole(event.target.value);
-            }}
-          >
-            {roles.map((item) => (
-              <option key={item} value={item}>
-                {roleLabels[item]}
-              </option>
-            ))}
-          </select>
-        </label>
+        {fixedRole ? (
+          <label>
+            Rol
+            <input
+              value={roleLabels[fixedRole]}
+              readOnly
+              aria-label="Rol asignado automáticamente"
+            />
+            <input type="hidden" name="rol" value={fixedRole} />
+          </label>
+        ) : (
+          <label>
+            Rol
+            <select
+              required
+              name="rol"
+              value={selectedRole}
+              onChange={(event) => {
+                if (isRole(event.target.value)) {
+                  setSelectedRole(event.target.value);
+                }
+              }}
+            >
+              {roles.map((item) => (
+                <option key={item} value={item}>
+                  {roleLabels[item]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
         {academicRole && (
           <label className="sm:col-span-2 rounded-xl border border-blue-100 bg-blue-50 p-4">
             <span className="flex items-center gap-3">
@@ -67,6 +90,7 @@ export function AccountCreateForm({
             </span>
           </label>
         )}
+
         {!withoutAccount && (
           <label>
             Correo electrónico
@@ -79,36 +103,44 @@ export function AccountCreateForm({
             />
           </label>
         )}
+
         <label>
           Nombres
           <input required name="nombres" maxLength={120} />
         </label>
+
         <label>
           Apellido paterno
           <input name="apellido_paterno" maxLength={120} />
         </label>
+
         <label>
           Apellido materno
           <input name="apellido_materno" maxLength={120} />
         </label>
+
         <label>
           CI
           <input name="ci" maxLength={40} />
         </label>
+
         <label>
           Teléfono
           <input name="telefono" maxLength={40} />
         </label>
+
         <label className="sm:col-span-2">
           Dirección
           <textarea name="direccion" maxLength={500} rows={3} />
         </label>
+
         {role === "ESTUDIANTE" && (
           <>
             <label>
               RUDE
               <input name="rude" maxLength={40} />
             </label>
+
             <label>
               Género
               <select name="genero" defaultValue="">
@@ -118,6 +150,7 @@ export function AccountCreateForm({
                 <option value="NO_ESPECIFICADO">No especificado</option>
               </select>
             </label>
+
             <label>
               Fecha de nacimiento
               <input
@@ -129,6 +162,7 @@ export function AccountCreateForm({
             </label>
           </>
         )}
+
         {role === "DOCENTE" && (
           <label>
             Especialidad
@@ -136,11 +170,13 @@ export function AccountCreateForm({
           </label>
         )}
       </fieldset>
+
       <p className="text-sm text-muted-foreground">
         {withoutAccount
           ? "Se guardará la ficha en Supabase. No se requiere correo ni una URL pública para esta opción."
           : "Se creará la cuenta y se solicitará una invitación para configurar la contraseña."}
       </p>
+
       <p className="rounded-xl bg-blue-50 p-4 text-sm leading-6 text-blue-900">
         {role === "ESTUDIANTE"
           ? "Después de registrar la ficha, matricula al estudiante en un curso desde Registro de estudiante → Editar."
@@ -150,6 +186,7 @@ export function AccountCreateForm({
               ? "Después de registrar la ficha, vincula al tutor desde la ficha del estudiante y habilita la consulta."
               : "La persona recibirá un enlace para elegir su propia contraseña."}
       </p>
+
       {!withoutAccount && !invitationAvailable && (
         <p
           role="status"
@@ -162,6 +199,7 @@ export function AccountCreateForm({
             : " Configura el acceso antes de crear una cuenta administrativa."}
         </p>
       )}
+
       <Button
         type="submit"
         disabled={pending || (!withoutAccount && !invitationAvailable)}
@@ -172,6 +210,7 @@ export function AccountCreateForm({
             ? "Registrar ficha"
             : "Crear usuario e invitar"}
       </Button>
+
       {message && (
         <p role="status" className="operation-feedback">
           {message}

@@ -7,7 +7,7 @@ import { OperationForm } from "@/components/operation-form";
 import { AccountCreateForm } from "@/components/account-create-form";
 import { CrudTable } from "@/components/crud-table";
 import { CrudHeading } from "@/components/crud-heading";
-import { accountAction } from "./actions";
+import { accountAction, studentAccountAction } from "./actions";
 import { allowedActions, readAction } from "@/lib/workspace-navigation";
 import { isRole, roles, roleLabels } from "@iberdrola/shared";
 import { Button } from "@/components/ui/button";
@@ -141,9 +141,16 @@ export default async function Page({
             invitación por correo.
           </p>
           <AccountCreateForm
-            action={accountAction}
+            action={
+              roleModule === "estudiantes"
+                ? studentAccountAction
+                : accountAction
+          }
             roles={visibleRoles}
             defaultRole={categoryRole || visibleRoles[0]}
+            fixedRole={
+              roleModule === "estudiantes" ? "ESTUDIANTE" : undefined
+            }
             maxDate={localToday()}
             invitationAvailable={Boolean(
               siteOrigin()?.startsWith("https://") &&
