@@ -39,7 +39,6 @@ export async function createTestDatabase(ids) {
       "insert into public.perfiles(id,persona_id,rol) values($1,$1,$2)",
       [ids[n], role],
     );
-  if(process.env.E2E_WORKBOOK === "true") await db.exec(readFileSync(new URL('../tests/fixtures/workbook.sql',import.meta.url),'utf8'));
   const tables = new Set(
     (
       await db.query(
@@ -48,16 +47,6 @@ export async function createTestDatabase(ids) {
     ).rows.map((r) => r.relname),
   );
   const rpc = {
-    consultar_planilla_mensual: ['p_curso','p_mes'],
-    guardar_planilla_mensual: ['p_curso','p_mes','p_version','p_dias'],
-    agregar_columna_planilla: ['p_asignacion','p_trimestre','p_dimension','p_nombre'],
-    guardar_actividades_planilla: ['p_asignacion','p_trimestre','p_modo','p_filas','p_motivo'],
-    configurar_plazo_notas: ['p_trimestre','p_dias','p_hasta','p_motivo'],
-    reactivar_docente: ['p_id'],
-    consultar_docentes_filtros: [],
-    consultar_planilla_contexto: [],
-    consultar_planilla: ["p_asignacion","p_trimestre"],
-    guardar_planilla: ["p_asignacion","p_trimestre","p_modo","p_filas","p_motivo"],
     consultar_informe: [
       "p_tipo",
       "p_curso",
@@ -127,6 +116,7 @@ export async function createTestDatabase(ids) {
       "p_accion",
     ],
     consultar_asistencia_curso: ["p_curso", "p_fecha"],
+    consultar_clases_asistencia: ["p_curso", "p_fecha"],
     guardar_asistencia_curso: [
       "p_curso",
       "p_fecha",
@@ -209,7 +199,7 @@ export async function createTestDatabase(ids) {
           if (!rpc[name] || method !== "POST")
             throw { code: "PGRST202", message: "Function not found" };
           const body = JSON.parse(raw || "{}");
-          const args = rpc[name].map((key) => body[key] != null && typeof body[key] === "object" ? JSON.stringify(body[key]) : body[key] ?? null);
+          const args = rpc[name].map((key) => body[key] ?? null);
           const result = await db.query(
             `select public.${name}(${args.map((_, i) => `$${i + 1}`).join(",")}) result`,
             args,

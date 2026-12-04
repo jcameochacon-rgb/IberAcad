@@ -609,49 +609,133 @@ export default async function ManagementPage({
               {listing.total} registros
             </span>
           </form>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <caption className="sr-only">{listing.title}</caption>
-              <thead className="bg-muted text-xs text-muted-foreground">
-                <tr>
-                  {listing.columns.map((c) => (
-                    <th
-                      key={c.key}
-                      scope="col"
-                      className={seccion === "estudiantes" && mode === "editar" ? "whitespace-normal break-words px-3 py-3 text-xs font-medium" : "whitespace-nowrap px-5 py-3 font-medium"}
-                    >
-                      {c.label}
-                    </th>
-                  ))}
-                  {mode !== "consultar" && (
-                    <th scope="col" className="px-5 py-3">
-                      Acción
-                    </th>
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {listing.rows.map((row) => (
-                  <tr key={row.id} className="border-t border-border">
-                    {listing.columns.map((c) => (
-                      <td
-                        key={c.key}
-                        className={seccion === "estudiantes" && mode === "editar" ? "min-w-20 max-w-xs break-words px-3 py-3 text-xs" : "min-w-28 max-w-xs break-words px-5 py-4 text-sm"}
-                      >
-                        {seccion === "estudiantes" && c.key === "status" ? (
-                          <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${row.cells[c.key] === "Activo" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700"}`}>
-                            {row.cells[c.key] ?? "—"}
-                          </span>
-                        ) : (row.cells[c.key] || "—")}
-                      </td>
-                    ))}
+          
+
+            <div
+              className={
+                seccion === "estudiantes"
+                  ? "w-full min-w-0 overflow-hidden"
+                  : "w-full min-w-0 overflow-x-auto"
+              }
+            >
+              <table
+                className={
+                  seccion === "estudiantes"
+                    ? "w-full min-w-0 table-fixed border-collapse text-left text-sm"
+                    : "w-full text-left text-sm"
+                }
+                style={
+                  seccion === "estudiantes"
+                    ? { width: "100%", tableLayout: "fixed" }
+                    : undefined
+                }
+              >
+                <caption className="sr-only">{listing.title}</caption>
+
+                {seccion === "estudiantes" && (
+                  <colgroup>
+                    {listing.columns.map((c, i) => {
+                      const widths =
+                        mode !== "consultar"
+                          ? ["15%", "8%", "9%", "10%", "11%", "14%", "11%", "5%", "8%"]
+                          : ["16%", "9%", "10%", "11%", "12%", "15%", "12%", "6%", "9%"];
+
+                      return (
+                        <col
+                          key={c.key}
+                          style={{ width: widths[i] ?? "10%" }}
+                        />
+                      );
+                    })}
+
                     {mode !== "consultar" && (
-                      <td className="px-5 py-4">
-                        {
+                      <col style={{ width: "9%" }} />
+                    )}
+                  </colgroup>
+                )}
+
+                <thead className="bg-muted text-xs text-muted-foreground">
+                  <tr>
+                    {listing.columns.map((c) => (
+                      <th
+                        key={c.key}
+                        scope="col"
+                        className={
+                          seccion === "estudiantes"
+                            ? "min-w-0 whitespace-normal break-words px-2 py-3 text-[11px] font-semibold leading-4"
+                            : "whitespace-nowrap px-5 py-3 font-medium"
+                        }
+                      >
+                        {c.label}
+                      </th>
+                    ))}
+
+                    {mode !== "consultar" && (
+                      <th
+                        scope="col"
+                        className={
+                          seccion === "estudiantes"
+                            ? "px-1 py-3 text-center text-[11px]"
+                            : "px-5 py-3"
+                        }
+                      >
+                        Acción
+                      </th>
+                    )}
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {listing.rows.map((row) => (
+                    <tr key={row.id} className="border-t border-border">
+                      {listing.columns.map((c) => (
+                        <td
+                          key={c.key}
+                          className={
+                            seccion === "estudiantes"
+                              ? "min-w-0 px-2 py-3 text-xs leading-4"
+                              : "min-w-28 max-w-xs break-words px-5 py-4 text-sm"
+                          }
+                          style={
+                            seccion === "estudiantes"
+                              ? { overflowWrap: "anywhere" }
+                              : undefined
+                          }
+                        >
+                          {seccion === "estudiantes" && c.key === "status" ? (
+                            <span
+                              className={`inline-flex rounded-full px-2 py-1 text-[10px] font-semibold ${
+                                row.cells[c.key] === "Activo"
+                                  ? "bg-emerald-100 text-emerald-700"
+                                  : "bg-red-100 text-red-700"
+                              }`}
+                            >
+                              {row.cells[c.key] ?? "—"}
+                            </span>
+                          ) : (
+                            row.cells[c.key] || "—"
+                          )}
+                        </td>
+                      ))}
+
+                      {mode !== "consultar" && (
+                        <td
+                          className={
+                            seccion === "estudiantes"
+                              ? "min-w-0 px-1 py-3 text-center"
+                              : "px-5 py-4"
+                          }
+                        >
                           <Link
-                            aria-label={`Seleccionar ${String(Object.values(row.cells)[0])}`}
+                            aria-label={`Seleccionar ${String(
+                              Object.values(row.cells)[0]
+                            )}`}
                             href={`${base}?accion=${mode}&id=${row.id}`}
-                            className="inline-flex items-center gap-2 text-xs font-medium text-primary"
+                            className={
+                              seccion === "estudiantes"
+                                ? "inline-flex max-w-full flex-wrap items-center justify-center gap-1 text-center text-[10px] leading-3 text-primary"
+                                : "inline-flex items-center gap-2 text-xs font-medium text-primary"
+                            }
                           >
                             <Pencil size={14} />
                             {mode === "eliminar"
@@ -662,14 +746,14 @@ export default async function ManagementPage({
                                   : "Seleccionar para eliminar"
                               : "Editar"}
                           </Link>
-                        }
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
           {!listing.rows.length && (
             <div className="px-6 py-10 text-center">
               <Icon size={28} className="mx-auto mb-3 text-muted-foreground" />

@@ -1,6 +1,6 @@
+
 "use client";
 
-import { StyledSelect } from "@/components/ui/styled-select";
 import { useActionState, useState } from "react";
 import { Save, ClipboardCheck, LoaderCircle } from "lucide-react";
 import { saveAttendance } from "@/app/panel/asistencia/registro/actions";
@@ -12,8 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { TableToolbar, emptyTableFilters } from "./table-toolbar";
-import { normalizeSearch } from "@/lib/table-filters";
+
 export function AttendanceForm({
   sheet,
   fecha,
@@ -24,37 +23,47 @@ export function AttendanceForm({
   message?: string;
 }) {
   const [rows, setRows] = useState(sheet.filas);
-  const [filters, setFilters] = useState(emptyTableFilters);
-  const visibleRows = rows
-    .filter(
-      (r) =>
-        normalizeSearch(filters.search)
-          .split(/\s+/)
-          .every((t) => normalizeSearch(r.nombre).includes(t)) &&
-        (!filters.values.state ||
-          (r.estado ? attendanceLabels[r.estado] : "Sin marcar") ===
-            filters.values.state),
-    )
-    .sort((a, b) =>
-      filters.sort === "original"
-        ? 0
-        : (filters.sort === "desc" ? -1 : 1) *
-          a.nombre.localeCompare(b.nombre, "es"),
-    );
-  const [note, setNote] = useState(sheet.jornada?.observacion || "");
-  const [state, action, pending] = useActionState(saveAttendance, {});
+  const [note, setNote] = useState(
+    sheet.jornada?.observacion || ""
+  );
+
+  const [state, action, pending] = useActionState(
+    saveAttendance,
+    {}
+  );
+
   const published = sheet.jornada?.estado === "PUBLICADO";
   const locked = !!sheet.bloqueo;
-  const missing = rows.filter((r) => r.estado === null).length;
+
+  const missing = rows.filter(
+    (r) => r.estado === null
+  ).length;
+
   const dirty =
     JSON.stringify(rows) !== JSON.stringify(sheet.filas) ||
     note !== (sheet.jornada?.observacion || "");
+
   const disabled = pending || locked || published;
-  const counts = Object.entries(attendanceLabels).map(([key, label]) => ({
-    key,
-    label,
-    count: rows.filter((r) => r.estado === key).length,
-  }));
+
+  // CONTADORES DE ASISTENCIA
+  const counts = Object.entries(attendanceLabels).map(
+    ([key, label]) => ({
+      key,
+      label,
+      count: rows.filter((r) => r.estado === key).length,
+    })
+  );
+
+  const summary = [
+    ...counts,
+    {
+      key: "pendiente",
+      label: "Sin marcar",
+      count: missing,
+    },
+  ];
+
+  // DATOS PARA GUARDAR
   const payload = rows.map(
     ({
       matricula_id,
@@ -68,85 +77,133 @@ export function AttendanceForm({
       estado,
       observacion,
       asistencia_version,
-    }),
+    })
   );
+
   return (
     <form
       action={action}
       onReset={(event) => event.preventDefault()}
-      className="space-y-5"
+      className="space-y-6"
     >
       {message && !dirty && !pending && !state.error && (
         <p
           role="status"
-          className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-sm"
+          className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm"
         >
           {message}
         </p>
       )}
-      <input type="hidden" name="curso" value={sheet.curso.id} />
-      <input type="hidden" name="fecha" value={fecha} />
-      <input type="hidden" name="jornada" value={sheet.jornada?.id || ""} />
+
+      <input
+        type="hidden"
+        name="curso"
+        value={sheet.curso.id}
+      />
+
+      <input
+        type="hidden"
+        name="fecha"
+        value={fecha}
+      />
+
+      <input
+        type="hidden"
+        name="jornada"
+        value={sheet.jornada?.id || ""}
+      />
+
       <input
         type="hidden"
         name="version"
         value={sheet.jornada?.updated_at || ""}
       />
-      <input type="hidden" name="filas" value={JSON.stringify(payload)} />
+
+      <input
+        type="hidden"
+        name="filas"
+        value={JSON.stringify(payload)}
+      />
+
+      {/* RESUMEN DE ASISTENCIA */}
+
       <div
         className="grid grid-cols-2 gap-3 sm:grid-cols-5"
-        aria-label="Resumen de marcas"
+        aria-label="Resumen de asistencia"
       >
-        {[
-          ...counts,
-          { key: "pendiente", label: "Sin marcar", count: missing },
-        ].map((c) => (
-          <Card key={c.key} className="p-4">
-            <p className="text-xs text-muted-foreground">{c.label}</p>
-            <p className="mt-1 text-2xl font-semibold">{c.count}</p>
+        {summary.map((item) => (
+          <Card
+            key={item.key}
+            className="min-h-[96px] rounded-3xl border border-slate-200 bg-white p-5 shadow-sm"
+          >
+            <p className="text-sm text-slate-500">
+              {item.label}
+            </p>
+
+            <p className="mt-1 text-2xl font-semibold text-slate-900">
+              {item.count}
+            </p>
           </Card>
         ))}
       </div>
+
+      {/* ERRORES */}
+
       {state.error && (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/25 bg-destructive/5 p-4 text-sm"
+          className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
-          {state.error} Tus marcas se mantienen. Si pide recargar, revisa los
-          cambios antes de reemplazarlas.
+          {state.error} Tus marcas se mantienen. Si pide
+          recargar, revisa los cambios antes de reemplazarlas.
         </div>
       )}
+
+      {/* AVISO DE LA JORNADA */}
+
       {sheet.bloqueo && (
-        <p
+        <div
           role="status"
-          className="rounded-lg border border-border bg-muted p-4 text-sm"
+          className="rounded-xl border border-slate-200 bg-[#eef2fa] px-5 py-4 text-sm text-slate-800"
         >
           {sheet.bloqueo}
-        </p>
+        </div>
       )}
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
+
+      
+      {/* LISTA DE ESTUDIANTES */}
+      <Card className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-sm">
+
+        {/* ENCABEZADO */}
+        <div className="flex flex-col gap-4 border-b border-slate-200 px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
-            <h2 className="font-semibold">
+            <h2 className="text-lg font-semibold text-slate-900">
               Lista del curso{" "}
-              <span className="text-primary">· {rows.length} estudiantes</span>
+              <span className="text-blue-600">
+                · {rows.length} estudiantes
+              </span>
             </h2>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              Matrículas vigentes en la fecha seleccionada. Cada marca queda en
-              borrador hasta publicar.
+
+            <p className="mt-1 text-sm text-slate-500">
+              Matrículas vigentes en la fecha seleccionada.
+              Cada marca queda en borrador hasta publicar.
             </p>
           </div>
+
           {!published && !locked && (
             <Button
               type="button"
               variant="outline"
               size="sm"
+              className="shrink-0"
               disabled={pending || missing === 0}
               onClick={() =>
-                setRows(
-                  rows.map((r) =>
-                    r.estado === null ? { ...r, estado: "A" } : r,
-                  ),
+                setRows((current) =>
+                  current.map((r) =>
+                    r.estado === null
+                      ? { ...r, estado: "A" }
+                      : r
+                  )
                 )
               }
             >
@@ -154,113 +211,146 @@ export function AttendanceForm({
             </Button>
           )}
         </div>
-        <TableToolbar
-          title="lista del curso"
-          filters={filters}
-          onChange={setFilters}
-          count={visibleRows.length}
-          options={[
-            {
-              key: "state",
-              label: "Marca",
-              options: [...Object.values(attendanceLabels), "Sin marcar"],
-            },
-          ]}
-        />
-        <p className="px-5 py-3 text-xs text-slate-500">
-          Los filtros solo cambian la vista. Guardar y publicar incluyen la
-          lista completa; marcar presentes afecta a todos los estudiantes sin
-          marca.
-        </p>
-        <div className="divide-y divide-border">
-          {visibleRows.map((r) => (
-            <div
-              key={r.matricula_id}
-              className="grid items-center gap-3 p-5 lg:grid-cols-[minmax(0,1fr)_190px_minmax(0,1fr)]"
-            >
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">
-                  {String(
-                    rows.findIndex((x) => x.matricula_id === r.matricula_id) +
-                      1,
-                  ).padStart(2, "0")}
-                </p>
-                <p className="mt-1 break-words text-sm font-medium">
-                  {r.nombre}
-                </p>
-              </div>
-              <div>
-                <label
-                  htmlFor={`mark-${r.matricula_id}`}
-                  className="mb-2 block text-xs text-muted-foreground"
+
+        {/* TABLA DE ESTUDIANTES */}
+        <div className="w-full">
+          <table
+            className="w-full table-fixed border-collapse text-left"
+            aria-label="Registro de asistencia de estudiantes"
+          >
+            <colgroup>
+              <col style={{ width: "34%" }} />
+              <col style={{ width: "30%" }} />
+              <col style={{ width: "36%" }} />
+            </colgroup>
+
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50">
+                <th className="px-2 py-3 text-left text-[10px] font-bold uppercase tracking-wide text-slate-500 sm:px-4 sm:text-xs">
+                  Estudiante
+                </th>
+
+                <th className="px-2 py-3 text-left text-[10px] font-bold uppercase tracking-wide text-slate-500 sm:px-4 sm:text-xs">
+                  Marca de asistencia
+                </th>
+
+                <th className="px-2 py-3 text-left text-[10px] font-bold uppercase tracking-wide text-slate-500 sm:px-4 sm:text-xs">
+                  Observación
+                </th>
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-slate-100">
+              {rows.map((r, index) => (
+                <tr
+                  key={r.matricula_id}
+                  className="transition-colors hover:bg-slate-50"
                 >
-                  Marca
-                </label>
-                <StyledSelect
-                  id={`mark-${r.matricula_id}`}
-                  aria-label={`Marca de ${r.nombre}`}
-                  value={r.estado || ""}
-                  disabled={disabled}
-                  onChange={(e) =>
-                    setRows(
-                      rows.map((x) =>
-                        x.matricula_id === r.matricula_id
-                          ? {
-                              ...x,
-                              estado: (e.target.value ||
-                                null) as AttendanceMark | null,
-                            }
-                          : x,
-                      ),
-                    )
-                  }
-                  className="h-12 w-full rounded-lg border border-input bg-background px-3 text-sm disabled:opacity-70"
-                >
-                  <option value="">Sin marcar</option>
-                  {Object.entries(attendanceLabels).map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {id} · {label}
-                    </option>
-                  ))}
-                </StyledSelect>
-              </div>
-              <div>
-                <label
-                  htmlFor={`note-${r.matricula_id}`}
-                  className="mb-2 block text-xs text-muted-foreground"
-                >
-                  Observación opcional
-                </label>
-                <Input
-                  id={`note-${r.matricula_id}`}
-                  aria-label={`Observación de ${r.nombre}`}
-                  value={r.observacion}
-                  maxLength={500}
-                  disabled={disabled}
-                  onChange={(e) =>
-                    setRows(
-                      rows.map((x) =>
-                        x.matricula_id === r.matricula_id
-                          ? { ...x, observacion: e.target.value }
-                          : x,
-                      ),
-                    )
-                  }
-                />
-              </div>
-            </div>
-          ))}
-          {!visibleRows.length && (
-            <p className="p-6 text-sm text-muted-foreground">
-              No hay estudiantes que coincidan con los filtros.
-            </p>
-          )}
+                  {/* ESTUDIANTE */}
+                  <td className="px-2 py-3 align-middle sm:px-4 sm:py-4">
+                    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-600 sm:size-9 sm:text-sm">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+
+                      <span className="min-w-0 break-words text-xs font-semibold leading-5 text-slate-900 sm:text-sm">
+                        {r.nombre}
+                      </span>
+                    </div>
+                  </td>
+
+                  {/* MARCA DE ASISTENCIA */}
+                  <td className="px-2 py-3 align-middle sm:px-4 sm:py-4">
+                    <select
+                      id={`mark-${r.matricula_id}`}
+                      aria-label={`Marca de asistencia de ${r.nombre}`}
+                      value={r.estado || ""}
+                      disabled={disabled}
+                      onChange={(e) => {
+                        const value = e.target.value;
+
+                        setRows((current) =>
+                          current.map((x) =>
+                            x.matricula_id === r.matricula_id
+                              ? {
+                                  ...x,
+                                  estado: (
+                                    value || null
+                                  ) as AttendanceMark | null,
+                                }
+                              : x
+                          )
+                        );
+                      }}
+                      className="h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-1.5 text-xs text-slate-800 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:opacity-70 sm:h-11 sm:px-3 sm:text-sm"
+                    >
+                      <option value="">Sin marcar</option>
+
+                      {Object.entries(attendanceLabels).map(
+                        ([id, label]) => (
+                          <option key={id} value={id}>
+                            {id} · {label}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </td>
+
+                  {/* OBSERVACIÓN */}
+                  <td className="px-2 py-3 align-middle sm:px-4 sm:py-4">
+                    <Input
+                      id={`note-${r.matricula_id}`}
+                      aria-label={`Observación de ${r.nombre}`}
+                      value={r.observacion}
+                      maxLength={500}
+                      disabled={disabled}
+                      placeholder="Añadir..."
+                      onChange={(e) => {
+                        const value = e.target.value;
+
+                        setRows((current) =>
+                          current.map((x) =>
+                            x.matricula_id === r.matricula_id
+                              ? {
+                                  ...x,
+                                  observacion: value,
+                                }
+                              : x
+                          )
+                        );
+                      }}
+                      className="h-10 w-full min-w-0 px-2 text-xs sm:h-11 sm:px-3 sm:text-sm"
+                    />
+                  </td>
+                </tr>
+              ))}
+
+              {!rows.length && (
+                <tr>
+                  <td
+                    colSpan={3}
+                    className="px-5 py-10 text-center text-sm text-slate-500"
+                  >
+                    No hay matrículas vigentes para esta fecha.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </Card>
-      <Card className="p-5">
-        <label htmlFor="day-note" className="mb-2 block text-sm font-medium">
+
+      {/* OBSERVACIÓN GENERAL */}
+
+      <Card className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+
+        <label
+          htmlFor="day-note"
+          className="mb-3 block text-sm font-semibold text-slate-800"
+        >
           Observación de la jornada
         </label>
+
         <textarea
           id="day-note"
           name="observacion"
@@ -269,9 +359,13 @@ export function AttendanceForm({
           onChange={(e) => setNote(e.target.value)}
           maxLength={1000}
           rows={3}
-          className="w-full rounded-lg border border-input bg-background p-3 text-sm disabled:opacity-70"
+          className="w-full rounded-xl border border-slate-200 bg-white p-4 text-sm outline-none focus:border-blue-400 disabled:opacity-70"
         />
-        <div className="mt-5 flex flex-wrap gap-3">
+
+        {/* BOTONES */}
+
+        <div className="mt-6 flex flex-wrap gap-3">
+
           {!published && (
             <Button
               type="submit"
@@ -284,9 +378,11 @@ export function AttendanceForm({
               ) : (
                 <Save className="size-4" />
               )}
+
               Guardar borrador
             </Button>
           )}
+
           {!published && sheet.jornada && (
             <Button
               type="submit"
@@ -294,13 +390,18 @@ export function AttendanceForm({
               name="intent"
               value="publicar"
               disabled={
-                pending || locked || missing > 0 || dirty || !rows.length
+                pending ||
+                locked ||
+                missing > 0 ||
+                dirty ||
+                !rows.length
               }
             >
               <ClipboardCheck className="size-4" />
               Publicar jornada
             </Button>
           )}
+
           {published && (
             <Button
               type="submit"
@@ -312,8 +413,10 @@ export function AttendanceForm({
               Despublicar para corregir
             </Button>
           )}
+
         </div>
-        <p className="mt-3 text-xs leading-6 text-muted-foreground">
+
+        <p className="mt-4 text-xs leading-6 text-slate-500">
           {published
             ? "La jornada publicada está disponible para la familia autorizada. Despublica antes de corregir; las correcciones quedan en borrador hasta volver a publicar."
             : dirty
@@ -322,7 +425,9 @@ export function AttendanceForm({
                 ? `Faltan ${missing} marcas. Puedes guardar el borrador y completarlo después.`
                 : "Guarda el borrador y publica la jornada para que la familia autorizada pueda consultar las marcas."}
         </p>
+
       </Card>
+
     </form>
   );
 }

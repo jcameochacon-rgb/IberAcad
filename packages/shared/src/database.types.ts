@@ -432,6 +432,13 @@ Functions: { "administrar_cuenta": { Args: {"p_id": string | null;
 "p_motivo": string | null;}; Returns: undefined; };
 "consultar_asistencia_curso": { Args: {"p_curso": string | null;
 "p_fecha": string | null;}; Returns: Json; };
+"consultar_clases_asistencia": {
+  Args: {
+    "p_curso": string | null;
+    "p_fecha": string | null;
+  };
+  Returns: Json;
+};
 "consultar_comunicado": { Args: {"p_id": string | null;}; Returns: Json; };
 "consultar_comunicados": { Args: {"p_pagina": number | null;}; Returns: Json; };
 "consultar_docentes_filtros": { Args: {}; Returns: Json; };

@@ -2,6 +2,7 @@ import "server-only";
 import { requireProfile } from "@/lib/auth";
 import {
   canRecordAttendance,
+  type AttendanceClass,
   type AttendanceSheet,
 } from "@/lib/attendance-validation";
 export async function loadAttendanceCourses() {
@@ -53,5 +54,20 @@ export async function loadAttendanceSheet(
         "No se pudo cargar la jornada. Comprueba la conexión y vuelve a intentarlo.",
     };
   }
-  return { sheet: data as unknown as AttendanceSheet };
+ 
+const { data: clases, error: clasesError } =
+  await supabase.rpc("consultar_clases_asistencia", {
+    p_curso: curso,
+    p_fecha: fecha,
+  });
+
+return {
+  sheet: {
+    ...(data as unknown as AttendanceSheet),
+    clases: (clases || []) as unknown as AttendanceClass[],
+    clasesError: clasesError
+      ? "No se pudieron consultar las materias y horarios."
+      : null,
+  },
+};
 }
