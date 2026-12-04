@@ -136,7 +136,10 @@ export function navigationActions(
 ): Action[] {
   return allowedActions(role, module).filter(
     (action) =>
-      !(["cursos", "asignaciones"].includes(module) && action === "eliminar"),
+      !(
+        ["cursos", "asignaciones", "horarios"].includes(module) &&
+        action === "eliminar"
+      ),
   );
 }
 export function actionLabel(module: WorkspaceModule, action: Action) {

@@ -130,9 +130,9 @@ describe("navegación por rol", () => {
                   : ["registrar", "consultar", "editar", "eliminar"],
         );
   });
-  it("oculta Eliminar en esos submenús sin cambiar las acciones permitidas", () => {
+  it("oculta Eliminar en cursos, asignaciones y horarios solo del menú", () => {
     for (const role of ["DIRECTOR", "SECRETARIA"] as const)
-      for (const module of ["cursos", "asignaciones"] as const)
+      for (const module of ["cursos", "asignaciones", "horarios"] as const)
         {
           expect(allowedActions(role, module)).toEqual([
             "registrar",
